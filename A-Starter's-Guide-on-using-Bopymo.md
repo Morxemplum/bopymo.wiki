@@ -172,7 +172,6 @@ level.music = Bopimo_Int32Array(
     [
        Music.SERENE,
        Music.SICILIAN_STREET,
-       Music.CAVE_AMBIENCE,
        Music.LATE_NIGHT_FIREWORKS
     ]
 )
@@ -194,7 +193,6 @@ def main():
         [
            Music.SERENE,
            Music.SICILIAN_STREET,
-           Music.CAVE_AMBIENCE,
            Music.LATE_NIGHT_FIREWORKS
         ]
     )
