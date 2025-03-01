@@ -71,7 +71,7 @@ Now that we've addressed potential misconceptions and the benefits you'd get fro
 
 ## Setting Up a Bopymo Script
 
-Make you that you have read the [requirements](../#requirements) for Bopymo so you have the appropriate environment.
+Make you that you have read the [requirements](/Morxemplum/bopymo/wiki#requirements) for Bopymo so you have the appropriate environment.
 
 First thing's first, we need to create a new Python script and set it up so that we can start using Bopymo. Fortunately, Bopymo is designed in a "plug and play" fashion, so all you really need to do is import Bopymo to access the entire module. In the repository, create a new Python file and add this line
 
