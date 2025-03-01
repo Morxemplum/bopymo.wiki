@@ -64,3 +64,141 @@ By adopting Bopymo and writing levels through Python scripts, you do have severa
     * In addition, I have incorporated several useful methods for Vectors, a type used in Bopimo to represent information in 3D space. Using these methods allows for programmers with an understanding in vector math to pull off impressive features in Bopimo.
 
 * With Bopymo, the power you have over making levels is only limited by your programming skills. You are able to quickly script levels that would otherwise be very tedious to make in the Bopimo level editor. With Bopymo, you have full control and unrestricted freedom.
+
+# Getting Started
+
+Now that we've addressed potential misconceptions and the benefits you'd get from using Bopymo, let's introduce ourselves to the general workflow of Bopymo as we introduce the basic features behind them.
+
+## Setting Up a Bopymo Script
+
+Make you that you have read the [requirements](../#requirements) for Bopymo so you have the appropriate environment.
+
+First thing's first, we need to create a new Python script and set it up so that we can start using Bopymo. Fortunately, Bopymo is designed in a "plug and play" fashion, so all you really need to do is import Bopymo to access the entire module. In the repository, create a new Python file and add this line
+
+```python
+from bopymo import *
+```
+
+This line will immediately import the entire Bopymo module and gives you access to all the classes and types. Now, *it is bad convention to use a \* for importing modules*, but since we are creating our level we don't want to have to deal with manually importing Bopymo classes and types constantly. When we get to finalizing our level, we will be replacing this by only importing the classes and types we need.
+
+To follow regular Python convention, we are also going to be implementing a `main()` method to put all of our code in. So now, your initial script should look like this:
+```python
+from bopymo import *
+
+def main():
+    pass
+
+if __name__ == "__main__":
+    main()
+```
+
+## Setting Up Our Bopimo Level
+
+Now that we have our script set up, let's start our Bopymo script by creating a `Bopimo_Level` object. The `Bopimo_Level` class contains metadata, level settings, and all of the objects inside the level. Bopimo calls their objects "Blocks", but for the sake of this guide, I am going to be referring to all blocks as "objects". 
+
+The following line of code below will create a brand new Level object that we can use.
+```python
+level = Bopimo_Level()
+```
+
+This is legal Bopymo code that will create a level object. However, I'm sure that most of us want to give our level a name and a description. Fortunately, the level object can be instantiated with a given name and description.
+
+### Declaring Metadata
+
+```python
+level = Bopimo_Level(name = "Starting Guide Level", description = "This level is gonna teach me how to write Bopimo levels using Python!")
+```
+>[!NOTE]
+> The `level` and `description` keywords are the names of the parameters, and are not required to instantiate a level. However, in Bopymo, it is strongly recommended that you supply keyword arguments rather than sequential arguments. This will ensure your code is less likely to break in future updates.
+
+Perfect! Now we have a Bopimo level that has a custom name and description. And by default, the Bopimo version that our level will be using will be the latest feature version that is correlated to the Bopymo version. So we can assume that our module will have access to the latest features.
+
+### Changing Level Settings
+
+Now, let's start changing the level settings. The way we change level settings is by modifying the attributes of our Level object. For example, Bopimo's default value on a death plane has a relatively low altitude to where we are going to be building our level. So when players fall into the void, there will be a noticeable delay before they reach the death plane and die. The death plane is represented by the `death_plane` attribute, so we're going to set our level's death plane to have a lower value. We're going to set it to a value of `-100` instead of the default `-1000`. To modify an attribute of an object, you will write a line of code in the following format:
+```
+<OBJECT>.<ATTRIBUTE> = <VALUE>
+```
+Employing this format to change the death plane, our code stub should now look like this:
+
+```python
+level = Bopimo_Level(name = "Starting Guide Level", description = "This level is gonna teach me how to write Bopimo levels using Python!")
+level.death_plane = -100
+```
+
+Great! Now when players fall off the map, they will reach the death plane quicker and respawn faster.
+
+Let's start changing our level's environment. We're going to be changing the level's skybox to something a little more relaxing. Bopimo represents the skybox attribute by an integer value. By default, we're going to have a value of `0`, which is the "Day" skybox. Let's lower the sun and get a nice sunset. The "Sunset" skybox is represented by a value of `1`. The skybox attribute is called `sky`. This following line of code will change the level skybox to our Sunset skybox.
+
+```python
+level.sky = 1
+```
+
+### Introduction to Enums
+
+The line of code that we wrote to change the sky is legal Bopymo code, and is how the data is represented verbatim in a bopjson file. However, there are a couple of problems with assigning a direct integer to a property like the skybox.
+
+* Memorizing what integers represent what values is not easy. Oftentimes, properties that rely on integer values will have dozens of values that represent different settings. Keeping up with the latest values is difficult and exhausting
+* This makes you prone to typing in an incorrect, or worst case *nonexistent*, value. When typing in nonexistent values, you will get undefined behavior, or worst case have the client error and crash.
+* These values can be changed at **any time** by the Bopimo developers. An integer that represents one value may represent another in a future version. This will break your code and require you to correct the value(s) to work in later versions.
+
+This poses a significant problem. Fortunately, Bopymo solves this issue by using something called *enums*. Short for enumerated types, enums abstract constant integers into human-readable values. This not only makes it easier to access different values, but also helps future-proof your code and abandons the need to memorize values. Bopymo has various defined enums to accommodate many different settings.
+
+Let's go back to our skybox. Instead of using an integer to change the sky, we are going to be using the `Sky` enum to set the skybox for our level. For the "Sunset" skybox, the value would be `Sky.SUNSET`. Using the new enum, the line of code should now be
+
+```python
+level.sky = Sky.SUNSET
+```
+
+Now our skybox will be guaranteed the sunset skybox. Python will handle the Enum behind the scenes and fill it in with the equivalent integer. This means that the appropriate enum is interoperable with integers on a given property.
+
+### Working with Data Structures (Arrays)
+
+Let's change the level's music. These are a collection of songs from the official Bopimo soundtrack that will play in the background and enhances your level's atmosphere by adding a diegetic element players will be listening to while playing your level. Since we have a relaxing level, let's choose some songs that give a relaxing feeling. I find that the songs "Serene", "Sicilian Street", and "Late Night Fireworks" tend to fit the tone pretty well, so that's what I want to use. The `Music` enum will have all of the song titles we can choose from.
+
+But here's the thing, I want to add *multiple* songs to my level music, but how would I do that? Bopjson has special types within their format that help represent the data structures that we'll need to add all of our music. Since enums will be translated to their respective integer values by Python, we will simply use an array of integers. Bopjson uses 32-bit integers to represent their music values, so the type that we'll need to use is `Bopimo_Int32Array`. The following lines of code will add all of our music to our level.
+
+```python
+level.music = Bopimo_Int32Array()
+level.music.add_int(Music.SERENE)
+level.music.add_int(Music.SICILIAN_STREET)
+level.music.add_int(Music.LATE_NIGHT_FIREWORKS)
+```
+
+Great. But we can improve this code and do this all in one assignment. Fortunately, `Bopimo_Int32Array` does allow you to give a Python list as an argument and create the array. So now it should look like this:
+
+```python
+level.music = Bopimo_Int32Array(
+    [
+       Music.SERENE,
+       Music.SICILIAN_STREET,
+       Music.CAVE_AMBIENCE,
+       Music.LATE_NIGHT_FIREWORKS
+    ]
+)
+```
+>[!WARNING]
+>Python does not have a bit limit on their integers, unlike most programming languages. However, as implied by the number "32", the integers in this array (and for most integer properties in Bopjson) are represented by only 32 bits. If you give a number that cannot be represented by 32 bits, you will have a value that will [overflow](https://en.wikipedia.org/wiki/Integer_overflow) into a value that *can* be. When an array is given an integer that can't be represented in the appropriate bits, Bopymo will throw an error. It is the level maker's responsibility to handle overflowing and under-flowing values.
+ 
+Great! Now we have set our level's music by using an integer array and will play the songs we want to our players. There are far many more things we can customize about our level, but we are going to move on to actually making our level.
+
+Our script so far should look like this
+```python
+from bopymo import *
+
+def main():
+    level = Bopimo_Level(name = "Starting Guide Level", description = "This level is gonna teach me how to write Bopimo levels using Python!")
+    level.death_plane = -100
+    level.sky = Sky.SUNSET
+    level.music = Bopimo_Int32Array(
+        [
+           Music.SERENE,
+           Music.SICILIAN_STREET,
+           Music.CAVE_AMBIENCE,
+           Music.LATE_NIGHT_FIREWORKS
+        ]
+    )
+
+if __name__ == "__main__":
+    main()
+```
