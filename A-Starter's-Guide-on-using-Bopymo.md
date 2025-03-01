@@ -202,3 +202,98 @@ def main():
 if __name__ == "__main__":
     main()
 ```
+
+## Creating Objects In Our Level
+
+Alright, now that we have finished configuring our level metadata and settings, it's now time to start creating our level. The various objects that are available in Bopimo are encapsulated in Python classes, each with their specific attributes and methods that we can use to create and configure our objects to how we would want them.
+
+First, what is our level going to be about? Well, considering Bopimo is a 3D platforming game, it's only fair that for this guide we should create a simple platforming course that demonstrates all of the basics of Bopymo. We're not going to worry too much about a theme here.
+
+### Creating Primitives
+
+To start off, we're going to focus on creating primitives. What are primitives? Your cubes, ramps, cylinders, and all of the basic blocks in Bopimo are what I call "Primitives". They are the basic building blocks for what helps give your level shape and structure. In Bopymo, primitives are all represented by one class: `Bopimo_Block`.
+
+Let's start by creating the primitive that the Bopimo level editor starts you out with: The Baseplate. Despite it being a baseplate, there are a couple of configurations that we'll need to perform on a block object to get it to match the characteristics, and we can do this by setting properties.
+
+Let's create a variable called `baseplate` and assign it a brand new instance of `Bopimo_Block`.
+```python
+baseplate = Bopimo_Block()
+```
+
+By default, when you create a block object, it will be in the shape of a Cube (or rectangular prism if you want to be a geometry nerd). However, the shape for the default baseplate is not a cube; it is a cylinder. To change the shape of a block to a different primitive, we are going to be setting the `id` attribute using the `Block_ID` enum. The `Block_ID` enum comprehensively lists nearly all possible object IDs in Bopimo, but we're going to be focusing on the primitive IDs. The value for a cylinder is `Block_ID.CYLINDER`. 
+
+```python
+baseplate = Bopimo_Block()
+baseplate.id = Block_ID.CYLINDER
+```
+
+#### Introducing The Vector3 Type
+
+So now our block is the correct shape, but there are a couple other properties we need to change to get it to match the original: position and size. This is where `Bopimo_Vector3` is going to come into use. The Vector3 class encapsulates mathematical vectors used to define values in 3D space, using X, Y, and Z numeric values (in that order). This is used by 3D engines to represent various transformation data, such as position, rotation, scale, or directions. Bopimo is no exception. 
+
+While we can change the attributes individually, `Bopimo_Vector3` requires you to specify the XYZ values to construct an instance (there are alternative and special constructors, but we'll worry about those later). Bopimo puts the default baseplate at a position of `(0, -6, 0)`. It is odd that the baseplate is not in the origin position, but I'm assuming the developers have done this to not only adjust for the thickness of the plate, but also so that a Bopi's head position will be at a Y level of 0. In addition, Bopimo scales the default baseplate to a size of `(250, 6, 250)`. Not only for plenty of thickness, but also plenty of building space for level makers to start building from. To set our baseplate to these values, we will instantiate `Bopimo_Vector3` instances with those XYZ values.
+
+```python
+baseplate = Bopimo_Block()
+baseplate.id = Block_ID.CYLINDER
+baseplate.position = Bopimo_Vector3(0, -6, 0)
+baseplate.scale = Bopimo_Vector3(250, 6, 0)
+```
+
+Congratulations, we now have a 1:1 recreation of the default baseplate using Bopymo.
+
+#### Introducing the Color Type
+
+Bopymo's classes will have default values for attributes that are meant to mimic the default values for Bopimo's level editor. So technically, our baseplate is already in the correct color. But that's boring. I want our level to at least have a little bit of pizazz. One of the easiest ways that we can make our newly created baseplate unique is by changing the color. To do this, we need to use a special type called `Bopimo_Color`. The class encapsulates your typical [RGB color model](https://en.wikipedia.org/wiki/RGB_color_model) with 8-bit unsigned integer values, meaning that each channel's value will range from 0 to 255. There is no alpha channel present in this color object; while it is valid bopjson, the alpha channel is never used and is planned on being removed in a future version of Bopimo.
+
+Let's make our baseplate represent sand. Using an online color picker, I found an optimal sand color that has an RGB value of `(232, 182, 118)`. So let's apply this value to our baseplate using `Bopimo_Color`
+
+```python
+baseplate.color = Bopimo_Color(232, 182, 118)
+```
+
+Great, but the underlying checkerboard pattern doesn't give a convincing representation that this is supposed to be sand. I think the "Waves" block pattern will help sell that this is meant to be a sandy material. Fortunately, we can use the `Block_Pattern` enum to set the `block_pattern` attribute of our baseplate.
+
+```python
+baseplate.block_pattern = Block_Pattern.WAVES
+```
+
+Perfect! Now we have taken the default baseplate and further customized it's attributes to change its appearance. So now the entire baseplate configuration should look like this
+
+```python
+baseplate = Bopimo_Block()
+baseplate.id = Block_ID.CYLINDER
+baseplate.position = Bopimo_Vector3(0, -6, 0)
+baseplate.scale = Bopimo_Vector3(250, 6, 0)
+baseplate.color = Bopimo_Color(232, 182, 118)
+baseplate.block_pattern = Block_Pattern.WAVES
+```
+
+#### Introduction to "Quickhanding"
+
+So far, the setup for making blocks in Bopimo seems pretty straightforward. However, it took us 6 statements to create and define our baseplate to the way we wanted it. What if there was a way that we can take all of that configuration and declare it upon instantiation? Fortunately, the `Bopimo_Block` class offers parameters that you can put in to quickly define the most commonly used attributes. Nearly all of the attributes that we have defined can be offered as arguments in the constructor, with the exception of `block_pattern`. Taking advantage of these constructor parameters with keyword arguments, we can get this baseplate created using only 2 statements.
+
+```python
+baseplate = Bopimo_Block(
+    id=Block_ID.CYLINDER, 
+    position=Bopimo_Vector3(0, -6, 0), 
+    scale=Bopimo_Vector3(250, 6, 0), 
+    color=Bopimo_Color(232, 182, 118)
+)
+baseplate.block_pattern = Block_Pattern.WAVES
+```
+
+What this code block demonstrates is a concept that I informally like to call "quickhanding". Bopymo classes have varying attributes that can be quickhanded, but the main purpose of quickhanding is to use keyword arguments to quickly define objects without the need to assign them to a variable. And you will see where this concept will come into good use.
+
+## Adding Objects to our Level
+
+We managed to create a sandy baseplate using some Python code, but if we were to take the code we have so far and translate it into a bopjson file, you'll still have an empty level with no blocks. Where did my baseplate go? Well, you did create the baseplate, but we need to take our block object and add it to our level's `blocks` structure, represented by a Python dictionary. **A level will only contain the blocks you have added to its dictionary**. A common mistake you'll probably run into when using Bopymo is _forgetting to add the block into the level_. So let's add our baseplate into our level so it will show up.
+
+The `Bopimo_Level` class has various methods on how to handle a level's blocks. The one we're going to focus on is a method called `add_object`. This method is what we're going to use to add our block object into the level.
+```python
+level.add_object(baseplate)
+```
+
+Now when we go to generate our level, the final bopjson file will have our created baseplate. 
+
+If you are an especially keen observer, you'll realize that this method actually returns an integer. The integer that is being returned is the object's `UID` in the level. This UID serves as a integer reference to our block object in the level's object dictionary. This is a default attribute in the bopjson format to help uniquely identify objects, so they are randomly generated. Bopymo will ensure that no collisions will occur when objects are added to a level in the very rare chance they happen. In future Bopimo versions, this UID value will be required to reference other objects (example: the Portal object and its destinations) when configuring objects. 
