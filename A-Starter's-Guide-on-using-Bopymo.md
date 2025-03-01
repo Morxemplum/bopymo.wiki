@@ -298,3 +298,178 @@ Now when we go to generate our level, the final bopjson file will have our creat
 
 If you are an especially keen observer, you'll realize that this method actually returns an integer. The integer that is being returned is the object's `UID` in the level. This UID serves as a integer reference to our block object in the level's object dictionary. This is a default attribute in the bopjson format to help uniquely identify objects, so they are randomly generated. Bopymo will ensure that no collisions will occur when objects are added to a level in the very rare chance they happen. In future Bopimo versions, this UID value will be required to reference other objects (example: the Portal object and its destinations) when configuring objects. 
 
+# Creating A Level Using Bopymo
+
+Alright, so now we are going to actually design an obstacle course that we'll have the player complete. The course will have a star at the end the player can collect and complete the level.
+
+We're going to split our course into three sections: Basic platforming, platforming with Kinematics, and a finale that will use action objects to complete our level. At the end, we'll create a nice little hub to serve as some decoration. Along the way, I will be introducing and explaining more Bopimo features and how to recreate them through Bopymo.
+
+>[!NOTE]
+>For this guide, you're going to follow the steps as I go along, but when you start designing and creating actual levels with Bopymo, you will often generate incomplete levels, just to see how well your code is applying and to play test your creation. This is normal, as you'll want to save, generate, and test your changes frequently.
+
+Alright, so first thing's first, let's take our sandy baseplate and shrink it to an appropriate size. The size is meant for people using the Bopimo Editor to have a canvas to build on, but we don't need the player to be walking *that* much to get to our course. The updated code now looks like this:
+
+```python
+baseplate = Bopimo_Block(
+    id=Block_ID.CYLINDER, 
+    position=Bopimo_Vector3(0, -6, 0), 
+    scale=Bopimo_Vector3(32, 6, 32), 
+    color=Bopimo_Color(232, 182, 118)
+)
+baseplate.block_pattern = Block_Pattern.WAVES
+level.add_object(baseplate)
+```
+
+Although the Bopimo engine will spawn players at the origin position by default, I think it is important to create a spawn to ensure that we can be confident that our players will be spawning at the start like they are supposed to. Spawns are represented by the `Bopimo_Spawn` class. The only attribute we care about is position, as everything else is serviceable (feel free to change other attributes like color, pattern, and rotation to experiment).
+
+Let's introduce ourselves to a practice that you'll find useful when making scripts: Grouping. I use this term loosely, because Bopimo does not have a native method of grouping multiple objects together. What I'm going to be doing is referencing the baseplate's position and giving an offset position so that the spawn will be positioned relative to our baseplate. 
+
+Thanks to the advantages of programming, grouping is quite easy. Since we have our baseplate assigned to the variable `baseplate`, we can reference the object's position and add our "offset" position to calculate the spawn's position. To ensure we calculate a precise offset, we're going to take the Y scale of our baseplate (6) and divide the value in half (3). Then, we are going to take the Y scale of our spawn (by default, this will be 1) and also divide the value in half (0.5). By adding these two values together, we get a value of 3.5, which is the offset position of our spawn in the Y axis that will have the spawn placed on top of our baseplate.
+
+```python
+SPAWN_OFFSET = Bopimo_Vector3(0, baseplate.scale.y / 2 + 0.5, 0)
+level.add_object(Bopimo_Spawn(position=baseplate.position + SPAWN_OFFSET))
+```
+
+And thanks to quickhanding, we don't have to declare a separate variable for the spawn. So we have added a spawn into our level with only 2 lines of code.
+
+## Basic Platforming Section
+
+Alright, now let's start on the first section of our level by adding platforms. We don't have to be fancy about it, just some simple platforms that players must jump across. I'm going to add 5 platforms that the user must hop across.
+
+To follow our useful practice of grouping, we're going to calculate a starting position for our first section of the level using the baseplate's Z scale and our platform's size. I'm going to have our course go in the Z axis, as Z is typically associated with depth.
+
+```python
+start_pos = baseplate.position + Bopimo_Vector3(0, 0, baseplate.scale.z / 2 + 7.5)
+```
+
+As a useful programming practice, it's best that you make sure you minimize the amount of "magic" numbers you have. Magic numbers are arbitrary numbers that don't have a clear meaning on what they're used for. In this case, `7.5` is considered a magic number. It's meant to be half the size of my platforms, but I don't make that clear in my code. 
+
+I'm going to declare a constant that will represent the size of my platforms, so that if I choose to read this code weeks from now, I know what the number means. I'm also going to declare a constant `GAP_SIZE` that is meant to resemble the number of units between platforms, so that they are consistent and players will have to actually jump between platforms. I'll also declare a constant `SECTION_ONE_COLOR` so they stand out. I'm going to choose a brownish-orange color, but feel free to change this to whatever color you like.
+
+```python
+PLATFORM_SIZE = 15
+GAP_SIZE = 25
+SECTION_ONE_COLOR = Bopimo_Color(132, 65, 35)
+start_pos = baseplate.position + Bopimo_Vector3(0, 0, baseplate.scale.z / 2 + PLATFORM_SIZE / 2)
+```
+
+Now, we can easily create our platforms. We can do this by having 5 different `add_object` calls, but we're employing another general programming practice: don't duplicate code that does the same thing. I'm going to use a for loop to pull this off.
+
+```python
+for i in range(0, 5):
+    platform = Bopimo_Block(
+        color=SECTION_ONE_COLOR, 
+        position=start_pos + Bopimo_Vector3(0, 0, (PLATFORM_SIZE + GAP_SIZE) * i),
+        scale=Bopimo_Vector3(PLATFORM_SIZE, 2, PLATFORM_SIZE)
+    )
+    level.add_object(platform)
+```
+
+With that one loop, that completes our first section of our level. This code is already going to be much easier for someone to read than if you were to just give them bopjson to read.
+
+### Learn to Organize Your Level Code
+
+Before we get started on the next section of our level, let's take a brief pause for a moment. This is the starter guide and the level we're making is simple, but if you are going to be making more complex levels with several sections or even non-linear design, it is important to know how to break up your course/map into reasonable groups, and then split those groups into separate functions. This is going to help you organize your code and keep it modular. We've already been sort of taking advantage of a sense of grouping by calculating relative positions, but functions will further enhance this grouping and make it easier.
+
+What we're going to do is take all of the code that we have written for our first section and break it up into its own function, so that we can generate that entire section in just one function call within the `main` function. Let's create a function called `section_one` and drag all of our code there
+
+```python
+def section_one():
+    PLATFORM_SIZE = 15
+    GAP_SIZE = 25
+    SECTION_ONE_COLOR = Bopimo_Color(132, 65, 35)
+    start_pos = baseplate.position + Bopimo_Vector3(0, 0, baseplate.scale.z / 2 + PLATFORM_SIZE / 2)
+
+    for i in range(0, 5):
+        platform = Bopimo_Block(
+            color=SECTION_ONE_COLOR, 
+            position=start_pos + Bopimo_Vector3(0, 0, (PLATFORM_SIZE + GAP_SIZE) * i),
+            scale=Bopimo_Vector3(PLATFORM_SIZE, 2, PLATFORM_SIZE)
+        )
+        level.add_object(platform)
+```
+
+Great, but do you see the problem with this stub? Since we have decided to move all of the code to its own function, the code no longer has a reference to our level object, nor our baseplate object that we used for calculating our start position. This is invalid Python code and will error. So how do we fix this problem?
+
+First, let's take care of the level reference problem. Since we no longer have a level to add our objects to, what we can do is use a data structure to store all of our newly created objects. A Python list is simple and should do the job. Next, we're going to replace all ``add_object`` calls and replace them with ``append`` calls. Then, what we will do is we're going to take our list and have the function return that list. 
+
+```python
+def section_one():
+    blocks = []
+
+    PLATFORM_SIZE = 15
+    GAP_SIZE = 25
+    SECTION_ONE_COLOR = Bopimo_Color(132, 65, 35)
+    start_pos = baseplate.position + Bopimo_Vector3(0, 0, baseplate.scale.z / 2 + PLATFORM_SIZE / 2)
+
+    for i in range(0, 5):
+        platform = Bopimo_Block(
+            color=SECTION_ONE_COLOR, 
+            position=start_pos + Bopimo_Vector3(0, 0, (PLATFORM_SIZE + GAP_SIZE) * i),
+            scale=Bopimo_Vector3(PLATFORM_SIZE, 2, PLATFORM_SIZE)
+        )
+        blocks.append(platform)
+    
+    return blocks
+```
+
+By returning a list of our created objects, we are passing the responsibility of adding the objects in our level to the caller of our function; in this case, the caller will be our `main` function with the level object. 
+
+Now, for this section, all objects will be of type `Bopimo_Block`. Soon enough, however, you will often have objects of varying types; your type checker is going to pester you about this sooner or later. So how can we ensure that our list will have a consistent type? If you know Object Oriented Programming, you should have an idea. All Bopymo classes that encapsulate level objects all inherit from one class: `Bopimo_Object`. This class is meant to represent as the superclass that all level objects inherit from, and will be at the top of the inheritance tree. One of the benefits for me, the maintainer, is it heavily de-duplicates code. However, the biggest benefit for you is that you can utilize [polymorphism via subtyping](https://en.wikipedia.org/wiki/Polymorphism_(computer_science)#Subtyping) and declare a Python list where the elements are all of type `Bopimo_Object`.
+
+```python
+def section_one() -> List[Bopimo_Object]:
+    blocks : List[Bopimo_Object] = []
+
+    PLATFORM_SIZE = 15
+    GAP_SIZE = 25
+    SECTION_ONE_COLOR = Bopimo_Color(132, 65, 35)
+    start_pos = baseplate.position + Bopimo_Vector3(0, 0, baseplate.scale.z / 2 + PLATFORM_SIZE / 2)
+
+    for i in range(0, 5):
+        platform = Bopimo_Block(
+            color=SECTION_ONE_COLOR, 
+            position=start_pos + Bopimo_Vector3(0, 0, (PLATFORM_SIZE + GAP_SIZE) * i),
+            scale=Bopimo_Vector3(PLATFORM_SIZE, 2, PLATFORM_SIZE)
+        )
+        blocks.append(platform)
+    
+    return blocks
+```
+
+This takes care of the typing issue. Now we have perfectly taken care of the level referencing issue. But we need to handle the baseplate referencing issue. How are we going to calculate the starting position without the baseplate? Similar to the level referencing, we're going to push responsibility onto the caller. In this instance, we are able to calculate part of the starting position with our platform size, so we can leave the platform size calculation. However, the remaining calculations are going to be abstracted by adding a parameter to our function that we'll call `start`. `start` will replace `start_pos` to represent our starting position.
+
+```python
+def section_one(start: Bopimo_Vector3) -> List[Bopimo_Object]:
+    blocks : List[Bopimo_Object] = []
+
+    PLATFORM_SIZE = 15
+    GAP_SIZE = 25
+    SECTION_ONE_COLOR = Bopimo_Color(132, 65, 35)
+    start += Bopimo_Vector3(0, 0, PLATFORM_SIZE / 2)
+
+    for i in range(0, 5):
+        platform = Bopimo_Block(
+            color=SECTION_ONE_COLOR, 
+            position=start + Bopimo_Vector3(0, 0, (PLATFORM_SIZE + GAP_SIZE) * i),
+            scale=Bopimo_Vector3(PLATFORM_SIZE, 2, PLATFORM_SIZE)
+        )
+        blocks.append(platform)
+    
+    return blocks
+```
+
+Perfect, now we have a valid Python function that will run without throwing an error. Now let's return to our `main` function and add our separated section into our level. `Bopimo_Level` has a separate method called `add_objects`, which will accept a Python list of objects and add them all to our level. We'll just simply supply our function call as the argument. Now, let's take our previous baseplate calculations and apply them to the `start` argument. 
+
+```python
+level.add_objects(
+    section_one(
+        start = baseplate.position + Bopimo_Vector3(0, 0, baseplate.scale.z / 2)
+    )
+)
+```
+
+Now we have seamlessly broken up section one into a separate function. We are going to be employing this same tactic for the remaining sections, but I am going to be leaving you to figure out how to split off the code. Again, this is an extremely good practice and _I highly recommend you do this_ so your `main` function is not over-congested with level code.
+
+
