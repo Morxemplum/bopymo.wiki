@@ -237,7 +237,7 @@ While we can change the attributes individually, `Bopimo_Vector3` requires you t
 baseplate = Bopimo_Block()
 baseplate.id = Block_ID.CYLINDER
 baseplate.position = Bopimo_Vector3(0, -6, 0)
-baseplate.scale = Bopimo_Vector3(250, 6, 0)
+baseplate.scale = Bopimo_Vector3(250, 6, 250)
 ```
 
 Congratulations, we now have a 1:1 recreation of the default baseplate using Bopymo.
@@ -264,7 +264,7 @@ Perfect! Now we have taken the default baseplate and further customized it's att
 baseplate = Bopimo_Block()
 baseplate.id = Block_ID.CYLINDER
 baseplate.position = Bopimo_Vector3(0, -6, 0)
-baseplate.scale = Bopimo_Vector3(250, 6, 0)
+baseplate.scale = Bopimo_Vector3(250, 6, 250)
 baseplate.color = Bopimo_Color(232, 182, 118)
 baseplate.block_pattern = Block_Pattern.WAVES
 ```
@@ -277,7 +277,7 @@ So far, the setup for making blocks in Bopimo seems pretty straightforward. Howe
 baseplate = Bopimo_Block(
     id=Block_ID.CYLINDER, 
     position=Bopimo_Vector3(0, -6, 0), 
-    scale=Bopimo_Vector3(250, 6, 0), 
+    scale=Bopimo_Vector3(250, 6, 250), 
     color=Bopimo_Color(232, 182, 118)
 )
 baseplate.block_pattern = Block_Pattern.WAVES
@@ -285,7 +285,7 @@ baseplate.block_pattern = Block_Pattern.WAVES
 
 What this code block demonstrates is a concept that I informally like to call "quickhanding". Bopymo classes have varying attributes that can be quickhanded, but the main purpose of quickhanding is to use keyword arguments to quickly define objects without the need to assign them to a variable. And you will see where this concept will come into good use.
 
-## Adding Objects to our Level
+## Adding Objects to Our Level
 
 We managed to create a sandy baseplate using some Python code, but if we were to take the code we have so far and translate it into a bopjson file, you'll still have an empty level with no blocks. Where did my baseplate go? Well, you did create the baseplate, but we need to take our block object and add it to our level's `blocks` structure, represented by a Python dictionary. **A level will only contain the blocks you have added to its dictionary**. A common mistake you'll probably run into when using Bopymo is _forgetting to add the block into the level_. So let's add our baseplate into our level so it will show up.
 
@@ -297,3 +297,4 @@ level.add_object(baseplate)
 Now when we go to generate our level, the final bopjson file will have our created baseplate. 
 
 If you are an especially keen observer, you'll realize that this method actually returns an integer. The integer that is being returned is the object's `UID` in the level. This UID serves as a integer reference to our block object in the level's object dictionary. This is a default attribute in the bopjson format to help uniquely identify objects, so they are randomly generated. Bopymo will ensure that no collisions will occur when objects are added to a level in the very rare chance they happen. In future Bopimo versions, this UID value will be required to reference other objects (example: the Portal object and its destinations) when configuring objects. 
+
