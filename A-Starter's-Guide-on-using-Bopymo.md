@@ -349,7 +349,7 @@ I'm going to declare a constant that will represent the size of my platforms, so
 PLATFORM_SIZE = 15
 GAP_SIZE = 25
 SECTION_ONE_COLOR = Bopimo_Color(132, 65, 35)
-start_pos = baseplate.position + Bopimo_Vector3(0, 0, baseplate.scale.z / 2 + PLATFORM_SIZE / 2)
+start_pos = baseplate.position + Bopimo_Vector3(0, 0, baseplate.scale.z / 2 + PLATFORM_SIZE / 2 + GAP_SIZE)
 ```
 
 Now, we can easily create our platforms. We can do this by having 5 different `add_object` calls, but we're employing another general programming practice: don't duplicate code that does the same thing. I'm going to use a for loop to pull this off.
@@ -377,7 +377,7 @@ def section_one():
     PLATFORM_SIZE = 15
     GAP_SIZE = 25
     SECTION_ONE_COLOR = Bopimo_Color(132, 65, 35)
-    start_pos = baseplate.position + Bopimo_Vector3(0, 0, baseplate.scale.z / 2 + PLATFORM_SIZE / 2)
+    start_pos = baseplate.position + Bopimo_Vector3(0, 0, baseplate.scale.z / 2 + PLATFORM_SIZE / 2 + GAP_SIZE)
 
     for i in range(0, 5):
         platform = Bopimo_Block(
@@ -399,7 +399,7 @@ def section_one():
     PLATFORM_SIZE = 15
     GAP_SIZE = 25
     SECTION_ONE_COLOR = Bopimo_Color(132, 65, 35)
-    start_pos = baseplate.position + Bopimo_Vector3(0, 0, baseplate.scale.z / 2 + PLATFORM_SIZE / 2)
+    start_pos = baseplate.position + Bopimo_Vector3(0, 0, baseplate.scale.z / 2 + PLATFORM_SIZE / 2 + GAP_SIZE)
 
     for i in range(0, 5):
         platform = Bopimo_Block(
@@ -423,7 +423,7 @@ def section_one() -> List[Bopimo_Object]:
     PLATFORM_SIZE = 15
     GAP_SIZE = 25
     SECTION_ONE_COLOR = Bopimo_Color(132, 65, 35)
-    start_pos = baseplate.position + Bopimo_Vector3(0, 0, baseplate.scale.z / 2 + PLATFORM_SIZE / 2)
+    start_pos = baseplate.position + Bopimo_Vector3(0, 0, baseplate.scale.z / 2 + PLATFORM_SIZE / 2 + GAP_SIZE)
 
     for i in range(0, 5):
         platform = Bopimo_Block(
@@ -445,7 +445,7 @@ def section_one(start: Bopimo_Vector3) -> List[Bopimo_Object]:
     PLATFORM_SIZE = 15
     GAP_SIZE = 25
     SECTION_ONE_COLOR = Bopimo_Color(132, 65, 35)
-    start += Bopimo_Vector3(0, 0, PLATFORM_SIZE / 2)
+    start += Bopimo_Vector3(0, 0, PLATFORM_SIZE / 2 + GAP_SIZE)
 
     for i in range(0, 5):
         platform = Bopimo_Block(
