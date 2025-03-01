@@ -250,10 +250,10 @@ Let's make our baseplate represent sand. Using an online color picker, I found a
 baseplate.color = Bopimo_Color(232, 182, 118)
 ```
 
-Great, but the underlying checkerboard pattern doesn't give a convincing representation that this is supposed to be sand. I think the "Waves" block pattern will help sell that this is meant to be a sandy material. Fortunately, we can use the `Block_Pattern` enum to set the `block_pattern` attribute of our baseplate.
+Great, but the underlying checkerboard pattern doesn't give a convincing representation that this is supposed to be sand. I think the "Waves" block pattern will help sell that this is meant to be a sandy material. Fortunately, we can use the `Block_Pattern` enum to set the `pattern` attribute of our baseplate.
 
 ```python
-baseplate.block_pattern = Block_Pattern.WAVES
+baseplate.pattern = Block_Pattern.WAVES
 ```
 
 Perfect! Now we have taken the default baseplate and further customized it's attributes to change its appearance. So now the entire baseplate configuration should look like this
