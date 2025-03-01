@@ -368,7 +368,7 @@ for i in range(0, 5):
 
 With that one loop, that completes our first section of our level. This code is already going to be much easier for someone to read than if you were to just give them bopjson to read.
 
-### Learn to Organize Your Level Code
+## Learn to Organize Your Level Code
 
 Before we get started on the next section of our level, let's take a brief pause for a moment. This is the starter guide and the level we're making is simple, but if you are going to be making more complex levels with several sections or even non-linear design, it is important to know how to break up your course/map into reasonable groups, and then split those groups into separate functions. This is going to help you organize your code and keep it modular. We've already been sort of taking advantage of a sense of grouping by calculating relative positions, but functions will further enhance this grouping and make it easier.
 
