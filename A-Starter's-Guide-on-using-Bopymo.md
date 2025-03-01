@@ -589,7 +589,7 @@ I'm going to also add a regular platform before starting the next series of plat
 
 ```python
 turtle_pos += Bopimo_Vector3(0, 0, PIVOT_RADIUS + PLATFORM_SIZE * 3 / 2)
-platform = Bopimo_Block(color=COURSE_TWO_COLOR, position=turtle_pos, rotation=plat_rot, scale=Bopimo_Vector3(PLATFORM_SIZE, 2, PLATFORM_SIZE))
+platform = Bopimo_Block(color=COURSE_TWO_COLOR, position=turtle_pos, scale=Bopimo_Vector3(PLATFORM_SIZE, 2, PLATFORM_SIZE))
 level.add_object(platform)
 turtle_pos += Bopimo_Vector3(0, 0, PIVOT_RADIUS + PLATFORM_SIZE * 3 / 2)
 ```
@@ -681,6 +681,7 @@ By putting all this together, we now have a platform moving at a constant speed.
 for i in range(0, NUM_PLATFORMS):
     moving_platform = platform.copy(position=turtle_pos)
     moving_platform.position_enabled = True
+    moving_platform.position_travel_speed = MOVE_SPEED
     points = [
             Bopimo_Vector3.zero(), 
             Bopimo_Vector3(0, 0, TRAVEL_DISTANCE)
