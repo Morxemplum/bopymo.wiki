@@ -269,7 +269,7 @@ baseplate.block_pattern = Block_Pattern.WAVES
 
 #### Introduction to "Quickhanding"
 
-So far, the setup for making blocks in Bopimo seems pretty straightforward. However, it took us 6 statements to create and define our baseplate to the way we wanted it. What if there was a way that we can take all of that configuration and declare it upon instantiation? Fortunately, the `Bopimo_Block` class offers parameters that you can put in to quickly define the most commonly used attributes. Nearly all of the attributes that we have defined can be offered as arguments in the constructor, with the exception of `block_pattern`. Taking advantage of these constructor parameters with keyword arguments, we can get this baseplate created using only 2 statements.
+So far, the setup for making blocks in Bopimo seems pretty straightforward. However, it took us 6 statements to create and define our baseplate to the way we wanted it. What if there was a way that we can take all of that configuration and declare it upon instantiation? Fortunately, the `Bopimo_Block` class offers parameters that you can put in to quickly define the most commonly used attributes. Nearly all of the attributes that we have defined can be offered as arguments in the constructor, with the exception of `pattern`. Taking advantage of these constructor parameters with keyword arguments, we can get this baseplate created using only 2 statements.
 
 ```python
 baseplate = Bopimo_Block(
@@ -493,10 +493,11 @@ Since I don't have direct access to the last block of the previous position, I a
 NUM_PLATFORMS = 3
 PLATFORM_SIZE = 20
 PIVOT_RADIUS = 30
+GAP_SIZE = 10
 ROTATION_SPEED = 45
-COURSE_TWO_COLOR = Bopimo_Color(255, 235, 238) # Light Pink
+COURSE_TWO_COLOR = Bopimo_Color(255, 155, 155) # Pink
 # TODO: Get a more accurate starting position
-turtle_pos = Bopimo_Vector3(0, 0, 30 + PLATFORM_SIZE / 2 + PIVOT_RADIUS)
+turtle_pos = Bopimo_Vector3(0, 0, 30 + PLATFORM_SIZE / 2 + PIVOT_RADIUS + GAP_SIZE)
 ```
 
 Now, let's create a basic cylindrical platform that we'll be employing kinematics on.
@@ -562,36 +563,30 @@ Here is the resulting for loop that employs this tactic:
 
 ```python
 for i in range(0, NUM_PLATFORMS):
-    turtle_pos = turtle_pos + Bopimo_Vector3(0, 0, PIVOT_RADIUS * 2 + PLATFORM_SIZE)
     plat_rot = Bopimo_Vector3(0, 180 * (i % 2), 0)
     rot_platform = Bopimo_Block(id=Block_ID.CYLINDER, color=COURSE_TWO_COLOR, position=turtle_pos, rotation=plat_rot, scale=Bopimo_Vector3(PLATFORM_SIZE, 2, PLATFORM_SIZE))
     rot_platform.rotation_enabled = True
     rot_platform.rotation_direction = Bopimo_Vector3.up(*rot_platform.rotation.to_radians())
     rot_platform.rotation_pivot_offset = Bopimo_Vector3(0, 0, PIVOT_RADIUS)
     rot_platform.rotation_speed = ROTATION_SPEED
-
     level.add_object(rot_platform)
+
+    turtle_pos += Bopimo_Vector3(0, 0, PIVOT_RADIUS * 2 + PLATFORM_SIZE + GAP_SIZE)
 ```
 
-You may have noticed something when we were beginning this section: I decided to name the starting position `turtle_pos`. The above code snippet explains why I named it that. I am using a "turtle" method, which is based on the infamous [turtle graphics](https://en.wikipedia.org/wiki/Turtle_graphics) method of drawing graphics. I'm constantly updating the starting position to position the platforms. I am doing this method to simplify the separate calculation on the starting position of the next section. You will find this method useful if you are constructing a course, as it helps keep your course grouped.
+You may have noticed something when we were beginning this section: I decided to name the starting position `turtle_pos`. The above code snippet explains why I named it that. I am using a "turtle" method, which is based on the infamous [turtle graphics](https://en.wikipedia.org/wiki/Turtle_graphics) method of drawing graphics. I'm constantly updating the starting position to position the platforms. I am doing this method to avoid doing a separate calculation on the starting position of the next section. You will find this method useful if you are constructing a course, as it helps keep your course grouped.
 
 Now I could shift the entire starting position all with one calculation, and it would look like this:
 ```python
-turtle_pos += Bopimo_Vector3(0, 0, (PIVOT_RADIUS * 2 + PLATFORM_SIZE) * NUM_PLATFORMS + (PIVOT_RADIUS + PLATFORM_SIZE / 2))
+turtle_pos += Bopimo_Vector3(0, 0, (PIVOT_RADIUS * 2 + PLATFORM_SIZE) * NUM_PLATFORMS + GAP_SIZE)
 ```
 
-However, with the turtle method, it simplifies the calculation to this
-```python
-turtle_pos += Bopimo_Vector3(0, 0, PIVOT_RADIUS + PLATFORM_SIZE / 2)
-```
-
-I'm going to also add a regular platform before starting the next series of platforms in the event the cycles don't line up, so we'll have to slightly update the final turtling.
+However, with the turtle method, I don't have to do any of this. I'm going to also add a regular platform before starting the next series of platforms in the event the cycles don't line up, so we'll have to slightly update the final turtling.
 
 ```python
-turtle_pos += Bopimo_Vector3(0, 0, PIVOT_RADIUS + PLATFORM_SIZE * 3 / 2)
 platform = Bopimo_Block(color=COURSE_TWO_COLOR, position=turtle_pos, scale=Bopimo_Vector3(PLATFORM_SIZE, 2, PLATFORM_SIZE))
 level.add_object(platform)
-turtle_pos += Bopimo_Vector3(0, 0, PIVOT_RADIUS + PLATFORM_SIZE * 3 / 2)
+turtle_pos += Bopimo_Vector3(0, 0, GAP_SIZE + PLATFORM_SIZE * 3 / 2)
 ```
 
 ### Position Kinematics (with constant speed)
@@ -600,11 +595,10 @@ In Bopimo versions 1.0.13 and prior, position kinematics were a lot simpler, but
 
 Bopymo has reverse compatibility with the old speed-based kinematic system, abstracting away the math you'd need to calculate to recreate the old system. While the `position_travel_speed` attribute is no longer functional in bopjson starting at 1.0.14, it is still a modifiable attribute in Bopymo, and can be changed on any object. These next three platforms will be using the old kinematic system to ensure a constant speed.
 
-Before starting, I'm going to add a couple of new constants that will be relevant to this section
+Before starting, I'm going to add a new constant and variable that will be relevant to this section
 ```python
 MOVE_SPEED = 10
-TRAVEL_DISTANCE = 50
-GAP_SIZE = 10
+travel_distance = 50
 ```
 
 #### A Brief Introduction To Copying
@@ -654,11 +648,11 @@ Now we need to define an ordered sequence of points that our platform will be lo
 > [!WARNING]
 > Like `rotation_pivot_offset`, the position vectors in position points are local to the object's position. Make sure you aren't using global coordinates.
 
-We can not access an object's position points directly, so the only way that we'll be able to modify an object's position points is by using methods. We're going to be using `add_position_point` to add in a vector that will act as a position point for the object to move towards. The first (or start) position is going to be identical to the object's position, so it will be a position of `(0, 0, 0)`. You are free to put 0's in the default constructor, but Bopymo has a special constructor for this value: `Bopimo_Vector3.zero`. The second position will be using my `TRAVEL_DISTANCE` constant.
+We can not access an object's position points directly, so the only way that we'll be able to modify an object's position points is by using methods. We're going to be using `add_position_point` to add in a vector that will act as a position point for the object to move towards. The first (or start) position is going to be identical to the object's position, so it will be a position of `(0, 0, 0)`. You are free to put 0's in the default constructor, but Bopymo has a special constructor for this value: `Bopimo_Vector3.zero`. The second position will be using my `travel_distance` variable.
 
 ```python
 moving_platform.add_position_point(Bopimo_Vector3.zero())
-moving_platform.add_position_point(Bopimo_Vector3(0, 0, TRAVEL_DISTANCE))
+moving_platform.add_position_point(Bopimo_Vector3(0, 0, travel_distance))
 ```
 
 This snippet works, but similar to adding objects to a level, there is a separate `add_position_points` method that will accept a Python list of Vector3 values that will bulk add them to our object.
@@ -667,7 +661,7 @@ This snippet works, but similar to adding objects to a level, there is a separat
 moving_platform.add_position_points(
     [
         Bopimo_Vector3.zero(), 
-        Bopimo_Vector3(0, 0, TRAVEL_DISTANCE)
+        Bopimo_Vector3(0, 0, travel_distance)
     ]
 )
 ```
@@ -684,14 +678,14 @@ for i in range(0, NUM_PLATFORMS):
     moving_platform.position_travel_speed = MOVE_SPEED
     points = [
             Bopimo_Vector3.zero(), 
-            Bopimo_Vector3(0, 0, TRAVEL_DISTANCE)
+            Bopimo_Vector3(0, 0, travel_distance)
         ]
     if i % 2 == 1:
         points.reverse()
     moving_platform.add_position_points(points)
     level.add_object(moving_platform)
 
-    turtle_pos = turtle_pos + Bopimo_Vector3(0, 0, TRAVEL_DISTANCE + PLATFORM_SIZE + GAP_SIZE)
+    turtle_pos = turtle_pos + Bopimo_Vector3(0, 0, travel_distance + PLATFORM_SIZE + GAP_SIZE)
 ```
 
 And to quickly end off this section, we'll add in one final intermission platform.
@@ -699,7 +693,7 @@ And to quickly end off this section, we'll add in one final intermission platfor
 ```python
 turtle_pos += Bopimo_Vector3(0, 0, PLATFORM_SIZE / 2)
 level.add_object(platform.copy(position=turtle_pos))
-turtle_pos += Bopimo_Vector3(0, 0, PLATFORM_SIZE)
+turtle_pos += Bopimo_Vector3(0, 0, PLATFORM_SIZE + GAP_SIZE)
 ```
 
 ### Position Kinematics (with time values)
@@ -712,11 +706,12 @@ This last platform will use the time-based kinematic system to accomplish multip
 
 In fact, the platform we'll be making will be utilizing the latter two bullet points. It will start at our beginning position for a few seconds, move to our ending position, stop moving for a few more seconds, and then teleport back to the start.
 
-As per usual, let's introduce a couple new constants and create our moving platform. And similar to speed-based kinematics, we need to enable position kinematics.
+As per usual, let's introduce a couple new constants and create our moving platform. I'm also going to update our previous `travel_distance` variable to a higher value of 250. And similar to speed-based kinematics, we need to enable position kinematics.
 
 ```python
 DELAY = 4.0
 MOVEMENT_TIME = 6.0
+travel_distance = 250
 time_platform = platform.copy(position=turtle_pos)
 time_platform.position_enabled = True
 ```
@@ -733,16 +728,16 @@ For our next position, we want to put the same position point as the previous on
 time_platform.add_position_point(Bopimo_Vector3.zero(), MOVEMENT_TIME)
 ```
 
-Now we can advance the position over to our destination position, which will still be dictated by `TRAVEL_DISTANCE`. The time value will be `DELAY`.
+Now we can advance the position over to our destination position, which will use `travel_distance`. The time value will be `DELAY`.
 
 ```python
-time_platform.add_position_point(Bopimo_Vector3(0, 0, TRAVEL_DISTANCE), DELAY)
+time_platform.add_position_point(Bopimo_Vector3(0, 0, travel_distance), DELAY)
 ```
 
 Now, for our last position, we are going to keep the same position point. However, the time value will now be set to a value of 0. This will mean that the platform will teleport back to the start of our sequence.
 
 ```python
-time_platform.add_position_point(Bopimo_Vector3(0, 0, TRAVEL_DISTANCE), 0)
+time_platform.add_position_point(Bopimo_Vector3(0, 0, travel_distance), 0)
 ```
 
 And that creates our movement cycle for the last platform. Similar to speed-based kinematics, we can make this implementation more efficient with `add_position_points`. The way that `add_position_points` works in the time-based kinematic system is that each element is a Python tuple of a position point and time value pair.
@@ -752,8 +747,8 @@ time_platform.add_position_points(
     [
         (Bopimo_Vector3.zero(), DELAY),
         (Bopimo_Vector3.zero(), MOVEMENT_TIME),
-        (Bopimo_Vector3(0, 0, TRAVEL_DISTANCE), DELAY),
-        (Bopimo_Vector3(0, 0, TRAVEL_DISTANCE), 0.0)
+        (Bopimo_Vector3(0, 0, travel_distance), DELAY),
+        (Bopimo_Vector3(0, 0, travel_distance), 0.0)
     ]
 )
 ```
@@ -772,7 +767,7 @@ Now, how are we going to connect our first section to the second one? Well, we'r
 c_one = section_one(start=baseplate.position + Bopimo_Vector3(0, 0, baseplate.scale.z / 2))
 level.add_objects(c_one)
 
-last_pos = c_one[-1].position + c_one[-1].scale.z / 2
+last_pos = c_one[-1].position + Bopimo_Vector3(0, 0, c_one[-1].scale.z / 2)
 c_two = section_two(start=last_pos)
 level.add_objects(c_two)
 ```
