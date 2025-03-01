@@ -470,4 +470,308 @@ level.add_objects(
 
 Now we have seamlessly broken up section one into a separate function. We are going to be employing this same tactic for the remaining sections, but I am going to be leaving you to figure out how to split off the code. Again, this is an extremely good practice and _I highly recommend you do this_ so your `main` function is not over-congested with level code.
 
+## Platforming with Kinematics
 
+> [!TIP]
+> When you are done with a section and you are working on a different section, one of the big benefits of breaking up your level code is that you can comment out the function call in your `main` function and remove it from generation.
+> 
+> This is especially useful if you are repeatedly generating bopjson files to test out your changes. Having less objects to generate will make generation go by significantly faster and less taxing on performance.
+
+Now, let's create the next section of our level. We're going to make things a little more interesting, and we're going to be using Bopimo's kinematic system to create moving and rotating platforms.
+
+We're going to be utilizing seven platforms here. The first three are going to be rotating around a pivot; the remaining platforms are going to be moving using position kinematics; three of them are going to be moving at constant speed, and the last one will be using time-based kinematics for multiple speeds.
+
+Unfortunately, kinematics can NOT be quickhanded in Bopymo, and for good reason. Being able to quickhand kinematics would lead to code that can be difficult to read. We're going to be declaring them in separate statements.
+
+### Rotation Kinematics
+
+Rotation kinematics is going to be the easier one to understand out of the two, so let's do this one first. Similar to our previous section, I'm going to do some setup by declaring important constants and setting a starting position that all of our blocks will be relative towards to ensure grouping.
+
+Since I don't have direct access to the last block of the previous position, I am going to give an arbitrary starting position for right now and I will be changing it once I am finished with the section.
+
+```python
+NUM_PLATFORMS = 3
+PLATFORM_SIZE = 20
+PIVOT_RADIUS = 30
+ROTATION_SPEED = 45
+COURSE_TWO_COLOR = Bopimo_Color(255, 235, 238) # Light Pink
+# TODO: Get a more accurate starting position
+turtle_pos = Bopimo_Vector3(0, 0, 30 + PLATFORM_SIZE / 2 + PIVOT_RADIUS)
+```
+
+Now, let's create a basic cylindrical platform that we'll be employing kinematics on.
+
+```python
+rot_platform = Bopimo_Block(id=Block_ID.CYLINDER, color=COURSE_TWO_COLOR, position=turtle_pos, scale=Bopimo_Vector3(PLATFORM_SIZE, 2, PLATFORM_SIZE))
+```
+
+In order for our rotation kinematics to have any effect, we need to first enable rotation kinematics by setting `rotation_enabled` to `True`.
+
+```python
+rot_platform.rotation_enabled = True
+```
+
+Perfect, now we can start employing rotation kinematics. There are two attributes that must be changed to see any rotation: `rotation_direction` and `rotation_speed`. The `rotation_direction` takes a Vector3 value, but the Vector3 value in this setting is special. Since we are dealing with a direction, the Vector is meant to resemble a [unit vector](https://en.wikipedia.org/wiki/Unit_vector). Unit vectors have a constraint: **All three values in the vector must add up to 1**. For this example, I only want to rotate the platform on the Y axis, so the unit vector for this one is simple: `(0, 1, 0)`.
+
+However, Bopymo offers constructors that allow you to easily calculate unit vectors, should you be working with a rotated object and you want the direction to be relative. We're going to use this method instead to show you what Bopymo has to offer. 
+
+Bopimo and Bopjson measure their rotation values in **degrees**. However, to calculate a unit vector in Bopymo, the rotation must be given in **radians**. Bopymo offers methods to easily convert between the two units. And since we want to rotate on the axis upwards of the object, the constructor we should use is `Bopimo_Vector3.up`. 
+
+```python
+rot_rad = rot_platform.rotation.to_radians()
+rot_platform.rotation_direction = Bopimo_Vector3.up(rot_rad.x, rot_rad.y, rot_rad.z)
+```
+
+This snippet gives a rudimentary breakdown of how calculating the unit vector works. However, Bopymo incorporates an operator into Vector3 that can help us simplify this snippet even further. By prefacing our converted rotation with a `*`, we can utilize Python [syntactic sugar](https://en.wikipedia.org/wiki/Syntactic_sugar) to quickly unpack the XYZ values and shorten our snippet to one line.
+
+```python
+rot_platform.rotation_direction = Bopimo_Vector3.up(*rot_platform.rotation.to_radians())
+```
+
+> [!WARNING]
+> This is not exclusive to calculating unit vectors. Any vector math that is done in Bopymo involving rotation will use radians, NOT degrees. This can be a common mistake to run into when making more advanced levels, so please make sure you are using the correct units by converting using `to_radians` and `to_degrees` when necessary.
+
+As for rotation speed, this one is fairly straightforward
+
+```python
+rot_platform.rotation_speed = ROTATION_SPEED
+```
+
+And with these two attributes changes, you will have a rotating platform in the Y axis. It is cool, but in terms of gameplay, isn't much different from our previous section. So to put a spin on this, we're going to be utilizing `rotation_pivot_offset` to offset the platform's position, so it will revolve around the pivot.
+
+> [!WARNING]
+> The `rotation_pivot_offset` vector is local to the object's position. Make sure you aren't using global coordinates when setting the pivot.
+```python
+rot_platform.rotation_pivot_offset = Bopimo_Vector3(0, 0, PIVOT_RADIUS)
+```
+
+Now we have created a revolving platform using rotation kinematics. So our code should look like this:
+
+```python
+rot_platform = Bopimo_Block(id=Block_ID.CYLINDER, color=COURSE_TWO_COLOR, position=start_pos, scale=Bopimo_Vector3(PLATFORM_SIZE, 2, PLATFORM_SIZE))
+rot_platform.rotation_enabled = True
+rot_platform.rotation_direction = Bopimo_Vector3.up(*rot_platform.rotation.to_radians())
+rot_platform.rotation_pivot_offset = Bopimo_Vector3(0, 0, PIVOT_RADIUS)
+rot_platform.rotation_speed = ROTATION_SPEED
+```
+
+Now for the sake of simplicity, we were only focusing on *one* revolving platform. We want to make three revolving platforms for our level. 
+We could just increment the position in a for loop and call it a day. However, if you were to generate the level and test it out, you'll find all the revolving platforms will have constant distance between them, which can be difficult to navigate. To make this easier, we should make the middle platform start revolving on the opposite side. There are multiple approaches on how this can be done, including inverting the `rotation_pivot_offset`. However, one neat thing about rotation kinematics is the object's rotation is also taken into consideration when offsetting the platform. So instead, we can just rotate the platform by 180 degrees and it'll do the same thing; this will not affect our unit vector calculation, as the rotation does not affect the upward direction.
+
+Here is the resulting for loop that employs this tactic:
+
+```python
+for i in range(0, NUM_PLATFORMS):
+    turtle_pos = turtle_pos + Bopimo_Vector3(0, 0, PIVOT_RADIUS * 2 + PLATFORM_SIZE)
+    plat_rot = Bopimo_Vector3(0, 180 * (i % 2), 0)
+    rot_platform = Bopimo_Block(id=Block_ID.CYLINDER, color=COURSE_TWO_COLOR, position=turtle_pos, rotation=plat_rot, scale=Bopimo_Vector3(PLATFORM_SIZE, 2, PLATFORM_SIZE))
+    rot_platform.rotation_enabled = True
+    rot_platform.rotation_direction = Bopimo_Vector3.up(*rot_platform.rotation.to_radians())
+    rot_platform.rotation_pivot_offset = Bopimo_Vector3(0, 0, PIVOT_RADIUS)
+    rot_platform.rotation_speed = ROTATION_SPEED
+
+    level.add_object(rot_platform)
+```
+
+You may have noticed something when we were beginning this section: I decided to name the starting position `turtle_pos`. The above code snippet explains why I named it that. I am using a "turtle" method, which is based on the infamous [turtle graphics](https://en.wikipedia.org/wiki/Turtle_graphics) method of drawing graphics. I'm constantly updating the starting position to position the platforms. I am doing this method to simplify the separate calculation on the starting position of the next section. You will find this method useful if you are constructing a course, as it helps keep your course grouped.
+
+Now I could shift the entire starting position all with one calculation, and it would look like this:
+```python
+turtle_pos += Bopimo_Vector3(0, 0, (PIVOT_RADIUS * 2 + PLATFORM_SIZE) * NUM_PLATFORMS + (PIVOT_RADIUS + PLATFORM_SIZE / 2))
+```
+
+However, with the turtle method, it simplifies the calculation to this
+```python
+turtle_pos += Bopimo_Vector3(0, 0, PIVOT_RADIUS + PLATFORM_SIZE / 2)
+```
+
+I'm going to also add a regular platform before starting the next series of platforms in the event the cycles don't line up, so we'll have to slightly update the final turtling.
+
+```python
+turtle_pos += Bopimo_Vector3(0, 0, PIVOT_RADIUS + PLATFORM_SIZE * 3 / 2)
+platform = Bopimo_Block(color=COURSE_TWO_COLOR, position=turtle_pos, rotation=plat_rot, scale=Bopimo_Vector3(PLATFORM_SIZE, 2, PLATFORM_SIZE))
+level.add_object(platform)
+turtle_pos += Bopimo_Vector3(0, 0, PIVOT_RADIUS + PLATFORM_SIZE * 3 / 2)
+```
+
+### Position Kinematics (with constant speed)
+
+In Bopimo versions 1.0.13 and prior, position kinematics were a lot simpler, but at the same time were more limiting on what you could accomplish. Position kinematics worked by the object travelling through a looping sequence of positions, moving at a constant speed given by the level maker. Starting in Bopimo 1.0.14, the speed-based kinematic system was completely replaced with a time-based kinematic system for position kinematics. You can perfectly recreate the speed-based kinematic system using the new system, but calculating the time values to keep a constant speed can be quite difficult and requires a lot of math.
+
+Bopymo has reverse compatibility with the old speed-based kinematic system, abstracting away the math you'd need to calculate to recreate the old system. While the `position_travel_speed` attribute is no longer functional in bopjson starting at 1.0.14, it is still a modifiable attribute in Bopymo, and can be changed on any object. These next three platforms will be using the old kinematic system to ensure a constant speed.
+
+Before starting, I'm going to add a couple of new constants that will be relevant to this section
+```python
+MOVE_SPEED = 10
+TRAVEL_DISTANCE = 50
+GAP_SIZE = 10
+```
+
+#### A Brief Introduction To Copying
+
+Let's create a similar cubed platform for our position kinematics. But here's the thing, I've already declared an object with similar attributes. I could copy and paste the same instantiation, but that is violating one of the rules I've mentioned earlier: don't duplicate code that does the same thing. Fortunately, Bopymo classes offer the `copy` method that allows you to take a current object and copy it into a new object with identical attributes. This method is available on both classes and types, and copies will be recursive.
+
+> [!NOTE]
+> By default, copying objects and arrays in Bopymo will deep copy attributes. While this goes against convention, I chose this as the default behavior for a couple reasons:
+> 1. The issues related to shallow copying can be difficult to debug, especially for newer programmers. It's more intuitive to just perform a deep copy
+> 2. In the event Bopimo adds parent-child relationships to objects, ``__deepcopy__`` will be reserved for that use case, where it will also copy the object's children.
+>
+> To get a true shallow copy of an object, pass in `deep_copy = False` as an argument to the `copy` method. For arrays, you can also import the `copy` module and use `copy.copy`.
+
+Let's start off the moving platform by copying the intermission platform and updating the position to the new starting position.
+
+```python
+moving_platform = platform.copy()
+moving_platform.position = turtle_pos
+```
+
+However, one of the unique properties of the `copy` method on objects is that you are able to quickhand *ANY* attribute that is associated with the object, which makes it really easy to apply small changes in just one call.
+
+```python
+moving_platform = platform.copy(position=turtle_pos)
+```
+> [!WARNING]
+> Unlike quickhanding when instantiating new objects, quickhanding when copying objects does NOT perform type checking at "compilation", and will only do type checking at run time, which can make proofreading your code more difficult. Be careful of the values you pass in when quickhanding a copied object.
+>
+> In addition, don't abuse the quickhanding feature to set every attribute. It can hurt the legibility of your code. You'll notice that I don't quickhand kinematics even though it is technically possible.
+
+#### Position Kinematics cont.
+
+Now that we have made a copy of the moving platform, similar to the rotation kinematics, we have to enable position kinematics to see any of our kinematics take effect through the `position_enabled` attribute.
+
+```python
+moving_platform.position_enabled = True
+```
+
+Position kinematics will use the new time-based kinematic system by default. This will affect the syntax that we'll be using when we get to defining our position points. So to switch to the speed-based kinematic system, we are going to set the `position_travel_speed` attribute.
+
+```python
+moving_platform.position_travel_speed = MOVE_SPEED
+```
+
+Now we need to define an ordered sequence of points that our platform will be looping through. To keep this simple for the guide, we're going to only have two position points that our platform will be moving through.
+
+> [!WARNING]
+> Like `rotation_pivot_offset`, the position vectors in position points are local to the object's position. Make sure you aren't using global coordinates.
+
+We can not access an object's position points directly, so the only way that we'll be able to modify an object's position points is by using methods. We're going to be using `add_position_point` to add in a vector that will act as a position point for the object to move towards. The first (or start) position is going to be identical to the object's position, so it will be a position of `(0, 0, 0)`. You are free to put 0's in the default constructor, but Bopymo has a special constructor for this value: `Bopimo_Vector3.zero`. The second position will be using my `TRAVEL_DISTANCE` constant.
+
+```python
+moving_platform.add_position_point(Bopimo_Vector3.zero())
+moving_platform.add_position_point(Bopimo_Vector3(0, 0, TRAVEL_DISTANCE))
+```
+
+This snippet works, but similar to adding objects to a level, there is a separate `add_position_points` method that will accept a Python list of Vector3 values that will bulk add them to our object.
+
+```python
+moving_platform.add_position_points(
+    [
+        Bopimo_Vector3.zero(), 
+        Bopimo_Vector3(0, 0, TRAVEL_DISTANCE)
+    ]
+)
+```
+
+> [!TIP]
+> In the case of speed-based kinematics, if you have many position points that you want to add, use the `add_position_points` method. When a new position point is added with `add_position_point`, the final time value is recalculated each time to ensure that speed is kept constant. However, `add_position_points` will delay this calculation until the final element. Not only will this make your code look neater, but it will cut out redundant calculations.
+
+By putting all this together, we now have a platform moving at a constant speed. Similar to the rotation kinematic section, we will have the second platform start on the opposite side to make the level easier. To pull this off, we can just simply reverse the staging list before adding it to our object.
+
+```python
+for i in range(0, NUM_PLATFORMS):
+    moving_platform = platform.copy(position=turtle_pos)
+    moving_platform.position_enabled = True
+    points = [
+            Bopimo_Vector3.zero(), 
+            Bopimo_Vector3(0, 0, TRAVEL_DISTANCE)
+        ]
+    if i % 2 == 1:
+        points.reverse()
+    moving_platform.add_position_points(points)
+    level.add_object(moving_platform)
+
+    turtle_pos = turtle_pos + Bopimo_Vector3(0, 0, TRAVEL_DISTANCE + PLATFORM_SIZE + GAP_SIZE)
+```
+
+And to quickly end off this section, we'll add in one final intermission platform.
+
+```python
+turtle_pos += Bopimo_Vector3(0, 0, PLATFORM_SIZE / 2)
+level.add_object(platform.copy(position=turtle_pos))
+turtle_pos += Bopimo_Vector3(0, 0, PLATFORM_SIZE)
+```
+
+### Position Kinematics (with time values)
+
+This last platform will use the time-based kinematic system to accomplish multiple speeds. Alongside position points, are time ranges that indicate how much time (in seconds) it takes to get from the current position point to the next. Time-based kinematics have multiple advantages over speed-based kinematics:
+
+* Different speeds
+* You can bring platforms for a temporary full-stop before moving them again
+* You can create the illusion of teleporting blocks by having a time value of 0
+
+In fact, the platform we'll be making will be utilizing the latter two bullet points. It will start at our beginning position for a few seconds, move to our ending position, stop moving for a few more seconds, and then teleport back to the start.
+
+As per usual, let's introduce a couple new constants and create our moving platform. And similar to speed-based kinematics, we need to enable position kinematics.
+
+```python
+DELAY = 4.0
+MOVEMENT_TIME = 6.0
+time_platform = platform.copy(position=turtle_pos)
+time_platform.position_enabled = True
+```
+
+Now this time, we are going to tackle the `add_position_point` method differently by offering a new argument that represents our time value. We didn't have to worry about this with speed-based kinematics, as any time value would've been ignored anyway. However, each position point *must have a corresponding time value*. Similar to the speed-based kinematics, we are starting the position at our object's position.
+
+```python
+time_platform.add_position_point(Bopimo_Vector3.zero(), DELAY)
+```
+
+For our next position, we want to put the same position point as the previous one, to ensure that the platform stays in place. Now this time, we are going to set the time value to `MOVEMENT_TIME`.
+
+```python
+time_platform.add_position_point(Bopimo_Vector3.zero(), MOVEMENT_TIME)
+```
+
+Now we can advance the position over to our destination position, which will still be dictated by `TRAVEL_DISTANCE`. The time value will be `DELAY`.
+
+```python
+time_platform.add_position_point(Bopimo_Vector3(0, 0, TRAVEL_DISTANCE), DELAY)
+```
+
+Now, for our last position, we are going to keep the same position point. However, the time value will now be set to a value of 0. This will mean that the platform will teleport back to the start of our sequence.
+
+```python
+time_platform.add_position_point(Bopimo_Vector3(0, 0, TRAVEL_DISTANCE), 0)
+```
+
+And that creates our movement cycle for the last platform. Similar to speed-based kinematics, we can make this implementation more efficient with `add_position_points`. The way that `add_position_points` works in the time-based kinematic system is that each element is a Python tuple of a position point and time value pair.
+
+```python
+time_platform.add_position_points(
+    [
+        (Bopimo_Vector3.zero(), DELAY),
+        (Bopimo_Vector3.zero(), MOVEMENT_TIME),
+        (Bopimo_Vector3(0, 0, TRAVEL_DISTANCE), DELAY),
+        (Bopimo_Vector3(0, 0, TRAVEL_DISTANCE), 0.0)
+    ]
+)
+```
+
+After adding the platform to the level, we can declare this the ending for our section. Now, this section was noticably more complicated compared to the first section, with triple the number of lines of code. You can start to see why breaking up our sections into functions is incredibly useful. Fortunately, the procedures for splitting this section into its own code is pretty much the same, with only one difference.
+
+The big difference, if you haven't figured out, is that the start position the caller provides will not be directly used by our objects, but will simply be added onto our initial `turtle_pos` declaration. 
+
+```python
+turtle_pos = start + Bopimo_Vector3(0, 0, PLATFORM_SIZE / 2 + PIVOT_RADIUS)
+```
+
+Now, how are we going to connect our first section to the second one? Well, we're going to have to split the function call into its own variable, so that we can access the last block and use the position and scale to calculate our new starting position. So now our `main` function will have this updated code
+
+```python
+c_one = section_one(start=baseplate.position + Bopimo_Vector3(0, 0, baseplate.scale.z / 2))
+level.add_objects(c_one)
+
+last_pos = c_one[-1].position + c_one[-1].scale.z / 2
+c_two = section_two(start=last_pos)
+level.add_objects(c_two)
+```
