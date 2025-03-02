@@ -753,9 +753,16 @@ time_platform.add_position_points(
 )
 ```
 
-After adding the platform to the level, we can declare this the ending for our section. Now, this section was noticably more complicated compared to the first section, with triple the number of lines of code. You can start to see why breaking up our sections into functions is incredibly useful. Fortunately, the procedures for splitting this section into its own code is pretty much the same, with only one difference.
+After adding the platform to the level, we're going to add our final platform that will indicate the end of the section. We'll simply move the turtle to our final position and make a simple platform.
 
-The big difference, if you haven't figured out, is that the start position the caller provides will not be directly used by our objects, but will simply be added onto our initial `turtle_pos` declaration. 
+```python
+turtle_pos += Bopimo_Vector3(0, 0, travel_distance + PLATFORM_SIZE + GAP_SIZE)
+level.add_object(platform.copy(position=turtle_pos))
+```
+
+This section was noticeably more complicated compared to the first section, with triple the number of lines of code. You can start to see why breaking up our sections into functions is incredibly useful. Fortunately, the procedures for splitting this section into its own code is pretty much the same, with only one difference.
+
+The big difference, if you haven't figured out, is that the start position the caller provides will not be directly used by our objects, but will simply be added onto our initial turtle position. 
 
 ```python
 turtle_pos = start + Bopimo_Vector3(0, 0, PLATFORM_SIZE / 2 + PIVOT_RADIUS)
@@ -771,3 +778,22 @@ last_pos = c_one[-1].position + Bopimo_Vector3(0, 0, c_one[-1].scale.z / 2)
 c_two = section_two(start=last_pos)
 level.add_objects(c_two)
 ```
+
+## Giving Our Players A Break
+
+> [!TIP]
+> It is easy to get lost in creating your level, and you'll often forget how difficult a level can get. It is especially important that you play test your level often, so you can fine tune the difficulty to your preference.
+
+We are programming our Bopimo level, but regardless of what you're using to make your Bopimo levels, level design is crucial. Since our next section is going to be more challenging than the previous two, we should add a checkpoint. When our players fail, they won't have to start from the very beginning.
+
+Similar to how we added our spawn, we're going to be positioning the checkpoint relative to the last platform we created. So we're going to grab the last block from `c_two` and use that as our reference. A checkpoint has a default height of 4, so we'll add half of this value to our final offset.
+
+```python
+last_block = c_two[-1]
+CHECKPOINT_OFFSET = Bopimo_Vector3(0, last_block.scale.y / 2 + 2, 0)
+level.add_object(
+    Bopimo_Checkpoint(position=last_block.position + CHECKPOINT_OFFSET)
+)
+```
+
+Perfect! And for simplicity, we're going to keep this code in the `main` function.
