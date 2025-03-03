@@ -782,7 +782,7 @@ level.add_objects(c_two)
 ## Giving Our Players A Break
 
 > [!TIP]
-> It is easy to get lost in creating your level, and you'll often forget how difficult a level can get. It is especially important that you play test your level often, so you can fine tune the difficulty to your preference.
+> It is easy to get lost in creating your level, and you'll often forget how difficult a level can get. It is especially important that you play test your level often, so you can fine tune the difficulty to your preference. It will also help you ensure that what you are designing is working correctly.
 
 We are programming our Bopimo level, but regardless of what you're using to make your Bopimo levels, level design is crucial. Since our next section is going to be more challenging than the previous two, we should add a checkpoint. When our players fail, they won't have to start from the very beginning.
 
@@ -797,3 +797,96 @@ level.add_object(
 ```
 
 Perfect! And for simplicity, we're going to keep this code in the `main` function.
+
+## Playing with Action Blocks
+
+Now it's time for use to build the third and final section of our level. We're going to be utilizing a variety of action blocks offered by Bopimo so we can get a basic idea of how action blocks work with Bopymo.
+
+We're going to be starting off our section by having our players jump around 3 pillars of lava. The main point is to get the player to jump around. In addition, we're going to put a little twist on this: we're gonna make the floor use ice. This will ensure that the player has to be extra careful when landing.
+
+First, we're going to make a variable `platform_length` for how long we want the ice floor to be. I'm gonna start with 200 units. In addition, I'm gonna give a constant `LAVA_HEIGHT` and set it to a value that makes it so that players can't just simply jump over the pillar (I'm choosing 50). Similar to the second section, I am going to be using the turtle method to help position my objects. With some other constants out of the way, I now have all my preparation.
+
+```python
+platform_length = 200
+PLATFORM_SIZE = 20
+LAVA_HEIGHT = 50
+turtle_pos = last_block.position + Bopimo_Vector3(
+    0, 0, last_block.scale.z / 2 + platform_length / 2
+)
+```
+
+Now we're going to make the ice floor. The `Bopimo_Ice` class will resemble ice. Ice has a special attribute called `slipperiness`, which can increase or decrease the friction of the block for the player. However, I'm not going to change this value and keep it the same. To make sure that the lava will be properly spaced across the ice floor, I will be decrementing the turtle's position back to the start.
+
+```python
+ice = Bopimo_Ice(
+    position=turtle_pos, scale=Bopimo_Vector3(PLATFORM_SIZE, 2, platform_length)
+)
+level.add_object(ice)
+turtle_pos -= Bopimo_Vector3(0, 0, platform_length / 2)
+```
+
+Now it's time to add in our lava pillars. The `Bopimo_Lava` class will resemble lava. Lava has only a customizable pattern color (the pattern is hardcoded and can not be changed), and a `damage_amount` to deal to the player upon touching. Both of these attributes can be quickhanded (keep in mind that `damage_amount` is shortened to `damage` in quickhanding; you'll often see quickhand attribute names be shorter for legibility reasons or renamed to mimic the level editor's naming scheme). The default value for damage is 25, but I think that's too forgiving. I'm going to have each lava pillar deal 50 damage instead.
+
+Normally, when I use for loops, I start my range at a value of 0, but doing so would create a lava pillar at our checkpoint, so I'm going to start my range at 1. Then after our loop, I will move my turtle past the ice platform.
+
+```python
+for i in range(1, 4):
+    lava = Bopimo_Lava(
+        position=turtle_pos
+        + Bopimo_Vector3(0, LAVA_HEIGHT / 2 + 1, platform_length * i / 4),
+        scale=Bopimo_Vector3(PLATFORM_SIZE, LAVA_HEIGHT, PLATFORM_SIZE),
+        damage=50,
+    )
+    level.add_object(lava)
+turtle_pos += Bopimo_Vector3(0, 0, platform_length)
+```
+
+That finishes the first part. The second part is gonna involve us propelling the player upwards and doing a jumping section similar to the first section, but with another twist: the platforms below them will fall if they are too slow. I'm going to change our platform length to 50, and I'm going to declare this section's color to be a sort of "carpet" red color. In addition, I'm going to be bringing back `GAP_SIZE` for the platforming.
+
+```python
+platform_length = 50
+SECTION_THREE_COLOR = Bopimo_Color(144, 31, 31)  # Red Carpet
+GAP_SIZE = 15
+```
+
+To help propel the player upwards, we're going to create a spring using the `Bopimo_Spring` class. To ensure that the player can safely get to our platforms and start jumping, we're also going to create a grates block using the `Bopimo_Grates` class. The spring has two special attributes, one of which we can ignore because it's not relevant. We're going to set `bounce_force`, as the default value 50 is kind of weak and we want to make sure that our players can't just double jump onto the platforms. In addition, the default spring size is kind of small, so I'm going to be expanding the length and width of the spring to be 1/4th the size of our platform.
+
+Let's start part two off with by adding a platform and our spring.
+
+```python
+part_two_plat = Bopimo_Block(
+    color=SECTION_THREE_COLOR,
+    position=turtle_pos + Bopimo_Vector3(0, 0, platform_length / 2),
+    scale=Bopimo_Vector3(PLATFORM_SIZE, 2, platform_length),
+)
+level.add_object(part_two_plat)
+
+spring = Bopimo_Spring(
+    position=turtle_pos + Bopimo_Vector3(0, 2, platform_length - PLATFORM_SIZE / 2),
+    scale=Bopimo_Vector3(PLATFORM_SIZE / 4, 2, PLATFORM_SIZE / 4),
+)
+spring.bounce_force = 150
+level.add_object(spring)
+```
+
+Now it's time that we add our grates. We're going to move our turtle by our platform length, but we also need to move upwards to accommodate for the spring. I'm going to take reference from the spring's bounce force to help calculate the up movement. Then after adding the grates, I'm going to move the turtle slightly downwards, and position it perfectly for our platforms.
+
+```python
+turtle_pos += Bopimo_Vector3(0, spring.bounce_force * 2/3, platform_length)
+level.add_object(Bopimo_Grates(position=turtle_pos, scale=Bopimo_Vector3(PLATFORM_SIZE, 2, platform_length)))
+turtle_pos += Bopimo_Vector3(0, -25, platform_length / 2 - PLATFORM_SIZE / 2)
+```
+
+We're going to take our code from section one and make a few adjustments. First, we're going to replace the old positioning method with the turtle method we did for section two. Then, we're going to switch from `Bopimo_Block` to `Bopimo_Disappearing_Block`, a special type of block that will disappear after prolonged contact by a player. A disappearing block has 3 exclusive attributes, but we're only going to focus on `disappears_after`, which has a default value of 2 (seconds). This is too forgiving, so I'm going to be changing this value to 0.5. Next, because we chose to lower the disappear time, we need to make our players able to traverse the platforms faster. Our platform size constant will not cut it, so I will divide it by half to get a more tolerable size. Finally, we move our turtle appropriately each iteration, leading to a final code block that should look like this.
+
+```python
+for _ in range(0, 5):
+    platform = Bopimo_Disappearing_Block(
+        color=SECTION_THREE_COLOR,
+        position=turtle_pos,
+        scale=Bopimo_Vector3(PLATFORM_SIZE / 2, 2, PLATFORM_SIZE / 2),
+    )
+    platform.disappears_after = 0.5
+    level.add_object(platform)
+    turtle_pos += Bopimo_Vector3(0, 0, (PLATFORM_SIZE / 2 + GAP_SIZE))
+```
