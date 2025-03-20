@@ -1,5 +1,5 @@
->[!WARNING]
-> This guide is a work in progress and unfinished. What you are seeing in this page is not final and subject to change
+> [!WARNING]
+> This guide is mostly finished and has a complete walk through of using the module, but it still needs polishing and some information may change when Bopimo 1.1.0 releases. What you are seeing in this page is not final and subject to change.
 
 This is a starter guide written by the founder and maintainer of the Bopymo module to help interested level makers learn the basics of the module and how they can use the modules to make their own Bopimo levels.
 
@@ -300,10 +300,10 @@ If you are an especially keen observer, you'll realize that this method actually
 
 Alright, so now we are going to actually design an obstacle course that we'll have the player complete. The course will have a star at the end the player can collect and complete the level.
 
-We're going to split our course into three sections: Basic platforming, platforming with Kinematics, and a finale that will use action objects to complete our level. At the end, we'll create a nice little hub to serve as some decoration. Along the way, I will be introducing and explaining more Bopimo features and how to recreate them through Bopymo.
+We're going to split our course into three sections: Basic platforming, platforming with Kinematics, and a finale that will use action objects to complete our level. At the end, we'll create an ending platform with some decoration. Along the way, I will be introducing and explaining more Bopimo features and how to recreate them through Bopymo.
 
 >[!NOTE]
->For this guide, you're going to follow the steps as I go along, but when you start designing and creating actual levels with Bopymo, you will often generate incomplete levels, just to see how well your code is applying and to play test your creation. This is normal, as you'll want to save, generate, and test your changes frequently.
+>For this guide, you're going to follow the steps as I go along, but when you start designing and creating actual levels with Bopymo, you will often generate incomplete levels, just to see how well your code is applying and to [play test](#exporting-our-level-and-playtesting) your creation. This is normal, as you'll want to save, generate, and test your changes frequently.
 
 Alright, so first thing's first, let's take our sandy baseplate and shrink it to an appropriate size. The size is meant for people using the Bopimo Editor to have a canvas to build on, but we don't need the player to be walking *that* much to get to our course. The updated code now looks like this:
 
@@ -890,3 +890,209 @@ for _ in range(0, 5):
     level.add_object(platform)
     turtle_pos += Bopimo_Vector3(0, 0, (PLATFORM_SIZE / 2 + GAP_SIZE))
 ```
+
+Perfect. That completes part two. For this last part, we're going to be granting the player a temporary speed boost to help them overcome a more difficult section. But before we can start, we need to reset our altitude back to normal. Let's get a little creative with this. We're going to make the player perform a long jump to get to this next part.
+
+Now, calculating for this value is unfortunately gonna have to involve using a magic number. I had to playtest in the offline client to get this value, but I will be shifting the turtle 114 units, and I will reverse the upwards movement that was imposed earlier.
+
+```python
+turtle_pos += Bopimo_Vector3(0, -spring.bounce_force * 2 / 3 + 25, 114)
+
+platform = Bopimo_Block(
+    color=SECTION_THREE_COLOR,
+    position=turtle_pos,
+    scale=Bopimo_Vector3(PLATFORM_SIZE, 2, PLATFORM_SIZE),
+)
+```
+
+Now, let's add our speed boost panel. The speed boost panel is what is going to grant our players a temporary speed boost. We'll be using `Bopimo_Speed_Panel` to pull this off. I'm going to not only make it bigger than default, but I'm also going to be tweaking some of the usual attributes. I think the default attributes are a bit too tame for what we're trying to achieve. Instead of a `new_speed` of 30, we will give a speed of 50. And instead of having a `duration` of 10 seconds, let's increase it to 15 seconds. We're going to be positioning this relative to the newly created platform. Every one of these modifications can be quickhanded, so we don't even need to declare a new variable.
+
+```python
+level.add_object(
+    Bopimo_Speed_Panel(
+        position=platform.position + Bopimo_Vector3(0, 1.5, 0),
+        scale=Bopimo_Vector3(5, 1, 5),
+        speed=50,
+        duration=15,
+    )
+)
+```
+
+Great! Now we're going to conclude this last section by having some lengthy rotating platforms. Again, without the speed boost, this section can be quite challenging to pass because of centrifugal force. I'm going to set up the constants and decrease the `platform_length` variable so that the centrifugal force is not too difficult. We're going to be setting 5 of these spinning platforms, which if the player can navigate quickly enough, should last their entire speed boost. 
+
+```python
+platform_length = 150
+ROTATION_SPEED = 45
+turtle_pos += Bopimo_Vector3(
+    0, 0, PLATFORM_SIZE / 2 + platform_length / 2 + GAP_SIZE
+)
+```
+
+Normally, to help distinguish the platforms, I would inverse the rotation speed and have it spin opposing directions. However, I'm going to differentiate the platforms instead by giving a rotation offset, so that the player can more easily jump from one platform to another. We're going to end off the section (and the whole course) by having the player jump into a cannon that will get us our star. Now to make the ending a bit more fair in the event the boost runs out, we're going to make sure that the cannon is separated by just `GAP_SIZE` and have the player use the final platform to jump into the cannon. This is gonna be pulled off by pushing back the turtle after our for loop. So we should now have the following for loop.
+
+```python
+for i in range(0, 5):
+    platform = Bopimo_Block(
+        color=SECTION_THREE_COLOR,
+        position=turtle_pos,
+        rotation=Bopimo_Vector3(0, 90 * i, 0),
+        scale=Bopimo_Vector3(PLATFORM_SIZE, 2, platform_length),
+    )
+    platform.rotation_enabled = True
+    platform.rotation_direction = Bopimo_Vector3.up(*platform.rotation.to_radians())
+    platform.rotation_speed = ROTATION_SPEED
+    level.add_object(platform)
+    turtle_pos += Bopimo_Vector3(0, 0, (platform_length + GAP_SIZE))
+turtle_pos -= Bopimo_Vector3(0, 0, platform_length / 2)
+```
+
+## Wrapping Up The Level
+
+Now it's time for us to create the ending for our level. For simplicity sake, we're going to make the ending part of the section three code so that we don't have worry about linking the ending separately. First, we're going to create a `Bopimo_Cannon` that is going to propel us to our star. We're going to modify a couple of things to this cannon:
+
+- We're going to fine tune the rotation to (45, 0, 0), so our cannon will be facing 45 degrees upwards and gives us a direction for where we'll be propelling the player
+- We're going to increase the size of the cannon, as the default size is pretty small and will be harder to aim from a moving platform. For the sake of avoiding magic numbers, I'm going to have this be a third of the size of a platform.
+- We're going to increase the `power` of the cannon, so that the cannon will propel us further than the default value of 50. We're going to choose a value of 150.
+
+Fortunately, all of these things can be quickhanded, but we're still going to be making a variable for this object because we will be referencing its position.
+
+```python
+cannon = Bopimo_Cannon(
+    position=turtle_pos,
+    rotation=Bopimo_Vector3(45, 0, 0),
+    scale=Bopimo_Vector3(PLATFORM_SIZE / 3, PLATFORM_SIZE / 3, PLATFORM_SIZE / 3),
+    power=150,
+)
+level.add_object(cannon)
+```
+
+> [!NOTE]
+> This next section involves having to playtest the level to get a proper value. While I will try and add methods in the future to remove the guesswork, this is the best way to position things according to a projectory.
+
+Now, it's time to finally create our star. Using `Bopimo_Completion_Star`, we can add a star for our player to collect and win the level. We're going to be positioning the star relatively to our cannon, using a calculated offset that should resemble the peak of the cannon trajectory. While we could put the star on our final platform instead, this method formalizes that the player has to use the cannon to retrieve the star. In addition, we're going to increase the size of the star, not only to reduce margins of error, but to help make it more visible for the player.
+
+```python
+STAR_OFFSET = Bopimo_Vector3(0, 56, 109)
+STAR_SIZE = 7
+level.add_object(
+    Bopimo_Completion_Star(
+        position=cannon.position + STAR_OFFSET,
+        scale=Bopimo_Vector3(STAR_SIZE, STAR_SIZE, STAR_SIZE),
+    )
+)
+```
+
+Last, but not least, we need to create a landing platform that will serve as our final spot after the player has completed the level. We'll keep things simple by mimicking a baseplate form, and positioning a `Bopimo_Pine_Tree` in the center for not only aesthetic purposes, but to also catch the player rolling onto the baseplate. In contrast to our starting platform which is meant to resemble sand, we'll stick to the defaults for this one and go for a grassy feel.
+
+Similar to the star, this baseplate will be positioned relatively to the cannon. The tree will be positioned relative to the baseplate.
+```python
+PLATE_OFFSET = Bopimo_Vector3(0, 0, 250)
+PLATE_SIZE = 75
+plate = Bopimo_Block(
+    id=Block_ID.CYLINDER,
+    position=cannon.position + PLATE_OFFSET,
+    scale=Bopimo_Vector3(PLATE_SIZE, 2, PLATE_SIZE),
+)
+level.add_object(plate)
+level.add_object(
+    Bopimo_Pine_Tree(position=plate.position + Bopimo_Vector3(0, 6, 0))
+)
+```
+
+Our level is now finally complete! Now, the final step that we'll need to do is take *all* of the section three and ending code and put it into its own function. I'm sure you should know how this goes. The main difference is that instead of using a `Bopimo_Vector3` to parameterize the starting position, I actually give a starting `Bopimo_Object` as the turtle requires some size information to properly calculate its starting position.
+
+With that in mind, all I have to do is reference `last_block` in our main function and feed it to the function as an argument
+```python
+level.add_objects(section_three(last_block))
+```
+
+## Exporting Our Level And Playtesting
+
+> [!TIP]
+> While I waited until the end to talk about this, it is recommended that you do this often while making your level so that you can ensure your level doesn't have any bugs and that your level is at a proper difficulty. Doing so is following [incremental development](https://en.wikipedia.org/wiki/Incremental_build_model), an essential skill to programming.
+
+> [!WARNING]
+> Exporting a level by default will overwrite any previously generated file with the same name. If you want to be able to revert to old versions of your level, you can either utilize undo history or hook up your script with version control software such as [git](https://en.wikipedia.org/wiki/Git) and set up a basic repository to formalize changes through commits.
+
+We have spent all of this time writing code for our level, but we still do not have a playable level that we can launch. To get Bopymo to generate a final `bopjson` file that we can load and play, we need to take our `Bopimo_Level` object and translate it to `bopjson`. This can easily be done through the dedicated `export` method. By abstracting the translation away to a single method, you do not have to worry about programming the IO or knowing how to convert to JSON, as Bopymo will translate your code for you and handle the IO. 
+
+All that you need to do is give a string value that represents a file name, or a file path including the file name (without the extension). **The file name is not the same thing as the level name** and they do not have to be the same, although it is recommended to make your exported file the same name as your script's file name so you can easily associate the generated level with its script. 
+
+Since I decided to name my script `starter_guide.py`, I'm going to export the final level with the name "starter_guide"
+
+```python
+level.export("starter_guide")
+```
+
+And with just that one line of code, if I run my script using Python, I get a fully generated `bopjson` file that I can open with the Bopimo client and start playtesting! Make sure that you are happy with your progress and the changes made to your level, and if something is wrong, go back and fix it! If there is anything else you would like to add to this level or perform any modifications, feel free to do so and see what you can find!
+
+**Be sure to include your export at the very end of your script, after all your level code.** Exporting your level before or during your level code will cause any Bopymo code after your export statement to not be translated and included in the final level.
+
+# Finalizing Our Level And Publishing
+
+Alright, now that we are completely done with our level, it's time for us to start tidying up the script so that we are not only following best programming practices, but also so our code will be much more legible.
+
+## Additional Documentation
+
+Even if you are not planning on sharing your script with others, one very important thing we should do is add more documentation to our code. We added the occasional comment or so while making the level, but it's best we go back and add more documentation. It's best that we not only keep our code clearly labelled and organized, but also help explain some more non-trivial snippets of code so that when you want to take your script and either update it, or fork it into a new script.
+
+For my script, I added comments that label some sections of the main function (configuring the level and the highest-order level code). But I also went into the individual section functions and also decided to add comments for the various parts that we split up the sections into so it's easier to identify what part of the level the code is responsible for. If you would like to go the extra mile, you are more than welcome to write [Python docstrings](https://peps.python.org/pep-0257/) for the section functions and give a general overview of each section in plain English.
+
+You'll want to find a nice balance between ensuring your code is well documented enough so you can read it, and making sure that you are not spending too much time documenting.
+
+## Formalizing Our Imports
+
+When we started our script, we used a star import to import everything into our level script. If you have managed to use an IDE that allows you to easily import classes and types on the fly, then you can skip this step.
+
+But now, it's time that we replace the star import with proper imports. This will partially assist in the execution of the script by only giving the interpreter the classes and types we are using. Bopymo splits up its functionality into separate scripts that act as modules (e.g. the Bopimo object classes, the underlying types those classes utilize, or any additional utilities).
+
+By removing the star import and replacing it with proper imports, our script should now only import these classes.
+
+```python
+# Type Hinting
+from typing import List
+
+# Types
+from bopimo_types import Bopimo_Color, Bopimo_Int32Array, Bopimo_Vector3
+
+# Enums
+from bopymo import Block_ID, Block_Pattern, Music, Sky
+
+# Classes
+from bopymo import (
+    Bopimo_Block,
+    Bopimo_Cannon,
+    Bopimo_Checkpoint,
+    Bopimo_Completion_Star,
+    Bopimo_Disappearing_Block,
+    Bopimo_Grates,
+    Bopimo_Ice,
+    Bopimo_Lava,
+    Bopimo_Level,
+    Bopimo_Object,
+    Bopimo_Pine_Tree,
+    Bopimo_Spawn,
+    Bopimo_Speed_Panel,
+    Bopimo_Spring,
+)
+```
+
+## Adding Some Metadata
+
+This is similar to adding more documentation, but we should also provide some quick metadata. One of the most useful ones includes what version of Bopymo this was written in. I will try and ensure that Bopymo scripts will remain compatible for future versions, but `bopjson` is a format that can often introduce breaking changes. The Bopimo Level Editor has backwards compatibility for older bopjson files, so your generated level will still import correctly in future versions. However, if Bopimo introduces breaking changes to their bopjson format and I don't have a viable way of preserving compatibility, I will have to break certain features to ensure Bopymo is up to date. By writing the Bopymo version, it'll be easier to identify breaking changes that may have occurred since the script was written and update the script to work with later Bopymo versions.
+
+Similarly, write down what version of Python you are using. In the case the minimum Python version is updated, you can find similar changes in your scripts and update them to be conformant with a corresponding Python version.
+
+## Publish Your Level
+
+Once you have everything all finalized, make sure to generate your level one last time and ensure everything is still properly generated. Then, follow the appropriate procedures for publishing a level in Bopimo.
+
+# Conclusion
+
+By creating this basic obstacle course, we've gained a better understanding of the Bopymo wrapper and understanding how to make levels using it. 
+
+Now there are several more object types that exist out there, but if you are struggling to understand what a class name is or what attributes that a class contains, you are more than welcome to look inside the modules to get an understanding of the various classes implemented. I have made sure to give docstrings for classes and their associated methods, so you can get an understanding of the class. I will be working on taking the docstrings and using them to generate a reference that you can use. However, that code is still yet to be made. 
+
+Be sure to keep your Bopymo updated to either the latest commit in the `main` branch, or the latest point release if you want a more stable version of the wrapper. I am just one person maintaining this wrapper, so don't be afraid if it takes time for me to update the wrapper to any new Bopimo changes. You can refer to the releases page of the repository to keep up to date on any new changes regarding the wrapper and Bopimo features.
+
+With that being said, I hope you enjoy using Bopymo and making your own levels!
