@@ -13,3 +13,18 @@ This wrapper requires users to know how to use the Python programming language. 
 While you are free to write code in any text editor of your choosing, it is recommended to use an IDE such as Visual Studio Code (or Codium as a FOSS alternative) so that you are able to easily manage your Python code.
 
 It is *highly recommended* that you use a type checker such as MyPy or Pylance. Bopymo has extensive type hinting that will be incredibly useful for catching typing errors when using an IDE. This will make your debugging much simpler, I promise.
+
+## Installing Bopymo
+
+Since 0.3, Bopymo is now a package that must be installed through Pip. There are no online sources for installing Bopymo, so you will have to install it through a file. There are two ways of getting the Bopymo package. The first and easier method is by downloading it from the [releases page](https://github.com/Morxemplum/bopymo/releases). The alternative way is by cloning the git repository and building it yourself using `python -m build`.
+
+Once you have the tarball for the Bopymo package, you are going to install it through Pip. For a global Python environment, run the following command to install Bopymo.
+
+```
+python -m pip install path/to/bopymo-version-number.tar.gz
+```
+
+However, if you're using a virtual environment (which is recommended), the command will look more like this.
+
+```
+.venv/bin/pip install path/to/bopymo-version-number.tar.gz
